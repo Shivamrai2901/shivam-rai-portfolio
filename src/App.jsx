@@ -1,0 +1,53 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { ThemeProvider } from './lib/theme'
+import { initSmoothScroll } from './lib/scroll'
+import Nav from './components/Nav'
+import Hero from './components/Hero'
+import { About, Certifications, Contact, Experience, Projects, Skills } from './components/Sections'
+
+// Three.js is split into its own chunk so text paints immediately.
+const Scene = lazy(() => import('./components/Scene'))
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+export default function App() {
+  const [webgl] = useState(hasWebGL)
+  const [sceneReady, setSceneReady] = useState(false)
+
+  useEffect(() => initSmoothScroll(), [])
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setSceneReady(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  return (
+    <ThemeProvider>
+      <div className="bg-layer" aria-hidden="true" />
+      {webgl && (
+        <div className={`canvas-layer ${sceneReady ? 'ready' : ''}`} aria-hidden="true">
+          <Suspense fallback={null}>
+            <Scene />
+          </Suspense>
+        </div>
+      )}
+      <div className="noise" aria-hidden="true" />
+      <Nav />
+      <main>
+        <Hero />
+        <About />
+        <Skills />
+        <Experience />
+        <Projects />
+        <Certifications />
+        <Contact />
+      </main>
+    </ThemeProvider>
+  )
+}
