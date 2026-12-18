@@ -258,11 +258,30 @@ function Blocks({ color, light, lite }) {
   )
 }
 
-function Rig() {
+/* Phones: tilting the device moves the camera, like looking around the sphere. Android sends orientation freely;
+   iOS needs a permission prompt, which we do not show, so there it simply stays still. */
+const tilt = { x: 0, y: 0, base: null }
+function useDeviceTilt(enabled) {
+  useEffect(() => {
+    if (!enabled || reduceMotion) return
+    const clamp = (v) => Math.max(-1, Math.min(1, v))
+    const onOrient = (e) => {
+      if (e.beta == null || e.gamma == null) return
+      if (tilt.base == null) tilt.base = e.beta
+      tilt.x = clamp(e.gamma / 25)
+      tilt.y = clamp((tilt.base - e.beta) / 25)
+    }
+    window.addEventListener('deviceorientation', onOrient)
+    return () => window.removeEventListener('deviceorientation', onOrient)
+  }, [enabled])
+}
+
+function Rig({ gyro }) {
+  useDeviceTilt(gyro)
   useFrame((state, delta) => {
     const cam = state.camera
-    cam.position.x = damp(cam.position.x, state.pointer.x * 0.5, 2, delta)
-    cam.position.y = damp(cam.position.y, state.pointer.y * 0.35, 2, delta)
+    cam.position.x = damp(cam.position.x, state.pointer.x * 0.5 + tilt.x * 0.9, 2, delta)
+    cam.position.y = damp(cam.position.y, state.pointer.y * 0.35 + tilt.y * 0.6, 2, delta)
     cam.lookAt(0, 0, 0)
   })
   return null
@@ -306,17 +325,28 @@ function FrameLimiter({ fps, active, kick }) {
   return null
 }
 
-// Phones/tablets never reach this file (they get MobileOrb). Low-core computers get the light scene.
+// Phones/tablets reach this file only after the page has settled (they open on MobileOrb). They and low-core computers get the light scene.
 // Decided once, so the canvas never resizes mid-scroll.
 const LITE =
   !ORB_SHOT &&
   (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4)
 
-export default function Scene({ pastHero = false }) {
+/* Tells the page once real frames are on screen, so the phone picture can fade out under them. */
+function FirstFrame({ onReady }) {
+  const n = useRef(0)
+  useFrame(() => {
+    if (++n.current === 3) onReady?.()
+  })
+  return null
+}
+
+const COARSE = window.matchMedia('(pointer: coarse)').matches
+
+export default function Scene({ pastHero = false, onReady }) {
   const { theme, key: themeKey } = useTheme()
   const colors = theme.three
   const light = theme.light
-  const [dpr, setDpr] = useState(ORB_SHOT ? window.devicePixelRatio : LITE ? 1 : Math.min(window.devicePixelRatio, 1.75))
+  const [dpr, setDpr] = useState(ORB_SHOT ? window.devicePixelRatio : LITE ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 1.75))
   const [isMobile, setIsMobile] = useState(() => !ORB_SHOT && window.innerWidth < 860)
   useEffect(() => {
     const onResize = () => setIsMobile(!ORB_SHOT && window.innerWidth < 860)
@@ -341,7 +371,8 @@ export default function Scene({ pastHero = false }) {
       {!LITE && !ORB_SHOT && (
         <Sparkles count={120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
       )}
-      {!ORB_SHOT && <Rig />}
+      {!ORB_SHOT && <Rig gyro={COARSE} />}
+      {!ORB_SHOT && <FirstFrame onReady={onReady} />}
     </Canvas>
   )
 }

@@ -446,6 +446,33 @@ p { margin: 0; }
 }
 @keyframes orb-in { from { transform: scale(0.88); } to { transform: scale(1); } }
 .canvas-layer.past-hero .orb-float, .canvas-layer.past-hero .orb-float::before { animation-play-state: paused; }
+/* the live scene fades in over the picture once it has drawn real frames */
+.scene-wrap { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
+.canvas-layer.live .scene-wrap { opacity: 1; }
+.orb { transition: opacity 1.2s var(--ease); }
+.canvas-layer.live .orb { opacity: 0; }
+
+/* Touch screens: each card flips up into place in 3D the first time it enters the screen, then a light sheen
+   crosses it. One-off transitions on transform and opacity: the GPU plays them, and plain scrolling costs nothing.
+   .depth-ready is set by script, so without it (or with reduced motion) cards simply sit in place. */
+@media (pointer: coarse), (max-width: 860px) {
+  .depth-ready :is(.card, .edu-card, .stats) {
+    transform: perspective(900px) translateY(56px) rotateX(-22deg) scale(0.93);
+    transform-origin: 50% 0%;
+    opacity: 0.25;
+    transition: transform 0.95s var(--ease), opacity 0.7s var(--ease);
+  }
+  .depth-ready :is(.card, .edu-card, .stats).in { transform: perspective(900px) translateY(0) rotateX(0deg) scale(1); opacity: 1; }
+  .depth-ready .card::before {
+    display: block; opacity: 1; transform: translateX(-110%);
+    background: linear-gradient(105deg, transparent 38%, var(--glass-hi) 50%, transparent 62%);
+  }
+  .depth-ready .card.in::before { animation: card-sheen 1.2s 0.45s var(--ease) both; }
+}
+@keyframes card-sheen {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
 /* tablets in landscape: the orb sits right of the text, like the desktop 3D */
 @media (min-width: 860px) {
   .orb-float { left: 70%; top: 50%; width: min(54vw, 760px); }
@@ -480,7 +507,6 @@ p { margin: 0; }
 @media (max-width: 860px), (pointer: coarse) {
   .nav.scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
   .noise { display: none; }
-  .card::before { display: none; }
   /* no tilt on touch: a resting 3D transform still makes every card its own GPU layer */
   .tilt, .tilt:hover { transform: none; transition: border-color 0.3s; }
   /* glass without live blur: same look, a denser film so text stays crisp over the 3D */
