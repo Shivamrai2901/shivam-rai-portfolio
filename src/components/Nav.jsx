@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Palette, Menu, X, Check } from 'lucide-react'
 import { THEMES, THEME_KEYS } from '../lib/themes'
 import { useTheme } from '../lib/theme'
@@ -36,7 +36,7 @@ export function ThemeSwitcher() {
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             className="theme-menu"
             role="menu"
             initial={{ opacity: 0, y: -8, scale: 0.97 }}
@@ -65,7 +65,7 @@ export function ThemeSwitcher() {
                 </button>
               )
             })}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -75,7 +75,7 @@ export function ThemeSwitcher() {
 const PILL_SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }
 const MENU_SPRING = { type: 'spring', stiffness: 360, damping: 32 }
 
-export default function Nav() {
+export default function Nav({ sectionsReady = true }) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
@@ -99,7 +99,7 @@ export default function Nav() {
       window.removeEventListener('scroll', onScroll)
       io.disconnect()
     }
-  }, [])
+  }, [sectionsReady])
 
   const go = (e, h) => {
     e.preventDefault()
@@ -126,7 +126,7 @@ export default function Nav() {
               onBlur={() => setHovered(null)}
               onClick={(e) => go(e, h)}
             >
-              {pill === h && <motion.span layoutId="nav-pill" className="nav-pill" transition={PILL_SPRING} />}
+              {pill === h && <m.span layoutId="nav-pill" className="nav-pill" transition={PILL_SPRING} />}
               <span className="nav-label">{l}</span>
             </a>
           ))}
@@ -143,7 +143,7 @@ export default function Nav() {
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav
+          <m.nav
             className="mobile-menu"
             aria-label="Mobile"
             initial={{ opacity: 0, y: -24, scale: 0.97 }}
@@ -153,7 +153,7 @@ export default function Nav() {
             {[...LINKS, ['/Shivam_Rai_Resume.pdf', 'Résumé']].map(([h, l], i) => {
               const isResume = h.endsWith('.pdf')
               return (
-                <motion.a
+                <m.a
                   key={h}
                   href={h}
                   className={active === h ? 'on-pill' : ''}
@@ -163,12 +163,12 @@ export default function Nav() {
                   transition={{ ...MENU_SPRING, delay: 0.05 + i * 0.04 }}
                   {...(isResume ? { target: '_blank', rel: 'noreferrer' } : { onClick: (e) => go(e, h) })}
                 >
-                  {active === h && <motion.span layoutId="mobile-pill" className="nav-pill" transition={PILL_SPRING} />}
+                  {active === h && <m.span layoutId="mobile-pill" className="nav-pill" transition={PILL_SPRING} />}
                   <span className="nav-label">{l}</span>
-                </motion.a>
+                </m.a>
               )
             })}
-          </motion.nav>
+          </m.nav>
         )}
       </AnimatePresence>
     </header>

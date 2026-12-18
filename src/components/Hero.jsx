@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { ArrowDown, FileDown, MapPin } from 'lucide-react'
 import { PROFILE, ROTATING, STATS } from '../lib/data'
 import { scrollTo } from '../lib/scroll'
@@ -21,7 +21,7 @@ function Rotator() {
   return (
     <span className="rotator">
       <AnimatePresence mode="wait">
-        <motion.span
+        <m.span
           key={i}
           className="rotator-word"
           initial={{ y: '100%', opacity: 0 }}
@@ -30,7 +30,7 @@ function Rotator() {
           transition={{ duration: 0.5, ease }}
         >
           {ROTATING[i]}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   )
@@ -40,40 +40,40 @@ export default function Hero() {
   return (
     <section className="hero container" id="top">
       <div className="hero-copy">
-        <motion.div className="status-pill" {...up(0.1)}>
+        <m.div className="status-pill" {...up(0.1)}>
           Open to data engineering roles
-        </motion.div>
+        </m.div>
 
         <h1 className="hero-title">
           <span className="line">
-            <motion.span {...up(0.2)}>Shivam</motion.span>
+            <m.span {...up(0.2)}>Shivam</m.span>
           </span>
           <span className="line">
-            <motion.span {...up(0.32)}>
+            <m.span {...up(0.32)}>
               Rai.
-            </motion.span>
+            </m.span>
           </span>
         </h1>
 
-        <motion.p className="hero-sub" {...up(0.45)}>
+        <m.p className="hero-sub" {...up(0.45)}>
           Data Engineer who builds <Rotator />
-        </motion.p>
+        </m.p>
 
-        <motion.p className="hero-desc" {...up(0.55)}>
+        <m.p className="hero-desc" {...up(0.55)}>
           I turn raw, messy data into reliable pipelines and production systems on <b>AWS</b>, <b>Azure</b> and{' '}
           <b>Microsoft Fabric</b>, from ingestion and validation to warehouses and CI/CD.
-        </motion.p>
+        </m.p>
 
-        <motion.div className="hero-ctas" {...up(0.65)}>
+        <m.div className="hero-ctas" {...up(0.65)}>
           <a href="#projects" className="btn btn-accent" onClick={(e) => (e.preventDefault(), scrollTo('#projects'))}>
             View my work
           </a>
           <a href={PROFILE.resume} className="btn btn-ghost" target="_blank" rel="noreferrer">
             <FileDown size={17} /> Download résumé
           </a>
-        </motion.div>
+        </m.div>
 
-        <motion.div className="hero-meta" {...up(0.75)}>
+        <m.div className="hero-meta" {...up(0.75)}>
           <span className="meta-loc">
             <MapPin size={15} /> {PROFILE.location}
           </span>
@@ -88,17 +88,17 @@ export default function Hero() {
               <KaggleIcon />
             </a>
           </span>
-        </motion.div>
+        </m.div>
       </div>
 
-      <motion.ul className="stats" {...up(0.9)}>
+      <m.ul className="stats" {...up(0.9)}>
         {STATS.map((s) => (
           <li key={s.label}>
             <strong>{s.value}</strong>
             <span>{s.label}</span>
           </li>
         ))}
-      </motion.ul>
+      </m.ul>
 
       <button className="scroll-cue" onClick={() => scrollTo('#about')} aria-label="Scroll to about">
         <span>Scroll</span>

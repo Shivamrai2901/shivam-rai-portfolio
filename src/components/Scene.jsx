@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, MeshDistortMaterial, PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { scrollState } from '../lib/scroll'
 import { useTheme } from '../lib/theme'
+import { ORB_SHOT } from '../lib/device'
 
 const damp = THREE.MathUtils.damp
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -149,6 +150,18 @@ function Core({ colors, light, isMobile, lite }) {
     const g = group.current
     const baseX = isMobile ? 0 : 2.35
 
+    if (ORB_SHOT) {
+      // still portrait for the pre-rendered phone image: centred, posed, framed with its particle lanes
+      g.position.set(0, 0, 0)
+      g.rotation.set(0.32, 0.55, 0)
+      g.scale.setScalar(1.0)
+      coreMat.current.color.copy(target.core)
+      coreMat.current.emissive.copy(target.emissive)
+      shellMat.current.color.copy(target.wire)
+      ringMat.current.color.copy(target.wire)
+      return
+    }
+
     // scroll choreography: drift side-to-side through sections, rotate and breathe
     const tx = baseX * Math.cos(p * Math.PI * 3)
     const ty = isMobile ? 0.9 - p * 0.4 : -p * 0.6
@@ -293,18 +306,20 @@ function FrameLimiter({ fps, active, kick }) {
   return null
 }
 
-// Phones, tablets and low-core machines get the light scene. Decided once, so the canvas never resizes mid-scroll.
+// Phones/tablets never reach this file (they get MobileOrb). Low-core computers get the light scene.
+// Decided once, so the canvas never resizes mid-scroll.
 const LITE =
-  window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4
+  !ORB_SHOT &&
+  (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4)
 
 export default function Scene({ pastHero = false }) {
   const { theme, key: themeKey } = useTheme()
   const colors = theme.three
   const light = theme.light
-  const [dpr, setDpr] = useState(LITE ? 1 : Math.min(window.devicePixelRatio, 1.75))
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 860)
+  const [dpr, setDpr] = useState(ORB_SHOT ? window.devicePixelRatio : LITE ? 1 : Math.min(window.devicePixelRatio, 1.75))
+  const [isMobile, setIsMobile] = useState(() => !ORB_SHOT && window.innerWidth < 860)
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 860)
+    const onResize = () => setIsMobile(!ORB_SHOT && window.innerWidth < 860)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -318,18 +333,15 @@ export default function Scene({ pastHero = false }) {
       eventSource={document.getElementById('root')}
       eventPrefix="client"
     >
-      {LITE ? (
-        <FrameLimiter fps={30} active={!pastHero} kick={themeKey} />
-      ) : (
-        <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={1} onFallback={() => setDpr(1)} />
-      )}
+      {LITE && <FrameLimiter fps={30} active={!pastHero} kick={themeKey} />}
+      {!LITE && !ORB_SHOT && <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={1} onFallback={() => setDpr(1)} />}
       <Lights colors={colors} light={light} />
       <Core colors={colors} light={light} isMobile={isMobile} lite={LITE} />
-      <Blocks color={colors.blocks} light={light} lite={LITE} />
-      {!LITE && (
+      {!ORB_SHOT && <Blocks color={colors.blocks} light={light} lite={LITE} />}
+      {!LITE && !ORB_SHOT && (
         <Sparkles count={120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
       )}
-      <Rig />
+      {!ORB_SHOT && <Rig />}
     </Canvas>
   )
 }

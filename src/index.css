@@ -403,6 +403,54 @@ p { margin: 0; }
 .contact-links a:hover { color: var(--accent); }
 .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 40px 0 8px; font-size: 0.875rem; color: var(--muted); }
 
+/* ============ Phones: skip layout, paint and animation of off-screen sections ============ */
+/* The first full-page layout was the single biggest cost of opening the site on a phone.
+   Placeholder heights are the measured section heights, so nav jumps still land correctly;
+   `auto` then remembers each section's real height once it has rendered. */
+@media (max-width: 1000px), (pointer: coarse) {
+  main > .section { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
+  #about { contain-intrinsic-size: auto 1420px; }
+  #skills { contain-intrinsic-size: auto 1760px; }
+  #experience { contain-intrinsic-size: auto 2080px; }
+  #projects { contain-intrinsic-size: auto 2820px; }
+  #certs { contain-intrinsic-size: auto 820px; }
+  #contact { contain-intrinsic-size: auto 660px; }
+}
+@media (min-width: 640px) and (max-width: 1000px) {
+  #about { contain-intrinsic-size: auto 1180px; }
+  #skills { contain-intrinsic-size: auto 1510px; }
+  #experience { contain-intrinsic-size: auto 1560px; }
+  #projects { contain-intrinsic-size: auto 1910px; }
+  #certs { contain-intrinsic-size: auto 600px; }
+  #contact { contain-intrinsic-size: auto 580px; }
+}
+
+/* ============ Phone orb (pre-rendered 3D core; transform + opacity only) ============ */
+.orb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.orb-float { position: absolute; left: 50%; top: 36%; aspect-ratio: 1; width: min(118vw, 600px); animation: orb-float 8s ease-in-out infinite; will-change: transform; }
+/* the core's halo travels with the core */
+.orb-float::before {
+  content: ''; position: absolute; inset: 13%; border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-1), transparent 66%);
+  animation: orb-glow 8s ease-in-out infinite;
+}
+.orb-img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s var(--ease); }
+.orb-img.ready { opacity: 1; animation: orb-in 1.4s var(--ease) both; }
+@keyframes orb-float {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+  50% { transform: translate(-50%, -53%) rotate(2.5deg) scale(1.03); }
+}
+@keyframes orb-glow {
+  0%, 100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 0.9; }
+}
+@keyframes orb-in { from { transform: scale(0.88); } to { transform: scale(1); } }
+.canvas-layer.past-hero .orb-float, .canvas-layer.past-hero .orb-float::before { animation-play-state: paused; }
+/* tablets in landscape: the orb sits right of the text, like the desktop 3D */
+@media (min-width: 860px) {
+  .orb-float { left: 70%; top: 50%; width: min(54vw, 760px); }
+}
+
 /* ============ Glass ============ */
 /* frosted panel: translucent gradient, backdrop blur, a bright top edge and a soft drop */
 .card, .stats, .edu-card, .nav-links, .status-pill, .btn-ghost, .icon-btn, .socials a {

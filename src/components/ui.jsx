@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 
 export function Reveal({ children, delay = 0, y = 28, className, as = 'div' }) {
-  const M = motion[as]
+  const M = m[as]
   return (
     <M
       className={className}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Award, Check, Cloud, Code2, Copy, Database, GraduationCap, Layers, Mail, Workflow } from 'lucide-react'
 import { CERTS, EDUCATION, EXPERIENCE, FEATURED, MARQUEE, PROFILE, PROJECTS, SKILLS } from '../lib/data'
 import { GithubIcon, KaggleIcon, LinkedinIcon, Reveal, SectionHead, TiltCard } from './ui'
@@ -105,7 +105,7 @@ export function Experience() {
     <section id="experience" className="section container">
       <SectionHead title="Experience">Where I’ve shipped.</SectionHead>
       <ol className="timeline">
-        <motion.span
+        <m.span
           className="timeline-line"
           initial={{ scaleY: 0 }}
           whileInView={{ scaleY: 1 }}
@@ -149,7 +149,7 @@ function PipelineFlow() {
     <div className="flow" aria-label="Pipeline: AMFI NAV to Data Factory to Bronze, Silver, Gold layers to Azure SQL">
       {FEATURED.flow.map((n, i) => (
         <div className="flow-step" key={n.label}>
-          <motion.div
+          <m.div
             className={`flow-node n${i}`}
             initial={{ opacity: 0, scale: 0.8 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -158,7 +158,7 @@ function PipelineFlow() {
           >
             <strong>{n.label}</strong>
             <span>{n.sub}</span>
-          </motion.div>
+          </m.div>
           {i < FEATURED.flow.length - 1 && <span className="flow-link" style={{ animationDelay: `${i * 0.25}s` }} />}
         </div>
       ))}
