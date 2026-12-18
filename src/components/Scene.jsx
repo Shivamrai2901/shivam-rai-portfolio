@@ -267,13 +267,20 @@ function Lights({ colors, light }) {
 }
 
 /* Renders on demand at a fixed rate: a steady 30fps beats a stuttering 45 on phones. */
-function FrameLimiter({ fps }) {
+// When `active` is false nothing renders: the canvas holds its last frame at zero cost.
+// `kick` changing (a theme switch) renders ~1.5s anyway, so the held frame picks up the new colours.
+function FrameLimiter({ fps, active, kick }) {
   const invalidate = useThree((s) => s.invalidate)
+  const [burstUntil, setBurstUntil] = useState(0)
+  useEffect(() => {
+    setBurstUntil(performance.now() + 1500)
+  }, [kick])
   useEffect(() => {
     let raf
     let last = 0
     const interval = 1000 / fps
     const loop = (t) => {
+      if (!active && t > burstUntil) return // stop the loop entirely
       raf = requestAnimationFrame(loop)
       if (t - last >= interval - 2) {
         last = t
@@ -282,7 +289,7 @@ function FrameLimiter({ fps }) {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [fps, invalidate])
+  }, [fps, invalidate, active, burstUntil])
   return null
 }
 
@@ -290,8 +297,8 @@ function FrameLimiter({ fps }) {
 const LITE =
   window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4
 
-export default function Scene() {
-  const { theme } = useTheme()
+export default function Scene({ pastHero = false }) {
+  const { theme, key: themeKey } = useTheme()
   const colors = theme.three
   const light = theme.light
   const [dpr, setDpr] = useState(LITE ? 1 : Math.min(window.devicePixelRatio, 1.75))
@@ -312,7 +319,7 @@ export default function Scene() {
       eventPrefix="client"
     >
       {LITE ? (
-        <FrameLimiter fps={30} />
+        <FrameLimiter fps={30} active={!pastHero} kick={themeKey} />
       ) : (
         <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={1} onFallback={() => setDpr(1)} />
       )}

@@ -7,12 +7,14 @@ let lenis = null
 
 export function initSmoothScroll() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // phones and tablets: native scrolling is already smooth and costs nothing per frame
+  const touch = window.matchMedia('(pointer: coarse)').matches
   const update = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight
     scrollState.progress = max > 0 ? window.scrollY / max : 0
   }
 
-  if (reduce) {
+  if (reduce || touch) {
     window.addEventListener('scroll', update, { passive: true })
     update()
     return () => window.removeEventListener('scroll', update)

@@ -2,6 +2,7 @@
  * floor: 0 FAIL · fixed: 10a, 11, 19, 34, 38i, 48, 50, 54, 63, 67 · structural: 3 printed (44c, 58, 79)
  * built: the project · redesign: polish · v2.0.0 */
 /* answered F5: .icon-btn is a real control (palette, menu), not a decorative coin */
+/* answered 29, F24: frosted glass panels (blur, bright edge, soft drop) are the owner's requested look */
 /* Hallmark · reworded "Data that arrives on time, clean and trusted." to "About" (line kept as the lede) · 54, a figurative head under an eyebrow becomes its plain label */
 /* Hallmark · reworded "The stack I build with." to "Skills" (line kept in the lede) · 54, a figurative head under an eyebrow becomes its plain label */
 /* Hallmark · reworded "Where I've shipped." to "Experience" (line kept as the lede) · 54, a figurative head under an eyebrow becomes its plain label */
@@ -180,13 +181,27 @@ p { margin: 0; }
   font-size: 0.9rem; letter-spacing: 0;
 }
 .nav-links { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
-.nav-links a { padding: 8px 16px; border-radius: 999px; font-size: 0.9rem; color: var(--muted); transition: color 0.25s, background-color 0.25s; }
+.nav-links a { position: relative; padding: 8px 16px; border-radius: 999px; font-size: 0.9rem; color: var(--muted); transition: color 0.25s; }
 .nav-links a:hover { color: var(--text); }
-.nav-links a.active { color: var(--on-accent); background: var(--accent); }
+/* the sliding glass pill (one element, moved between links by framer-motion layoutId) */
+.nav-pill {
+  position: absolute; inset: 0; z-index: 0; border-radius: 999px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 78%, var(--glass-hi)), color-mix(in srgb, var(--accent) 92%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-hi) 70%, transparent), 0 8px 22px -10px var(--accent);
+}
+.nav-label { position: relative; z-index: 1; }
+.nav-links a.on-pill, .nav-links a.on-pill:hover, .mobile-menu a.on-pill { color: var(--on-accent); }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 .show-sm { display: none; }
-.mobile-menu { display: flex; flex-direction: column; padding: 0 24px 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
-.mobile-menu a { padding: 16px 0; border-top: 1px solid var(--border); font-family: var(--font-display); font-size: 1.2rem; }
+/* phone menu: a floating glass sheet that drops in under the bar */
+.mobile-menu {
+  position: absolute; left: 16px; right: 16px; top: calc(100% + 8px);
+  display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 22px;
+  border: 1px solid var(--glass-edge); transform-origin: top center;
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 48px -24px var(--shadow);
+}
+.mobile-menu a { position: relative; display: flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 16px; font-family: var(--font-display); font-size: 1.15rem; color: var(--text); }
 
 /* Theme switcher */
 .theme-switch { position: relative; }
@@ -344,12 +359,14 @@ p { margin: 0; }
 .flow-node.n2 strong { color: var(--tier-bronze); }
 .flow-node.n3 strong { color: var(--tier-silver); }
 .flow-node.n4 strong { color: var(--tier-gold); }
-.flow-link {
-  flex: 1; min-width: 24px; height: 2px; margin: 0 8px;
+/* dashes slide by transform on their own layer: no main-thread repaint per frame */
+.flow-link { position: relative; overflow: hidden; flex: 1; min-width: 24px; height: 2px; margin: 0 8px; opacity: 0.85; }
+.flow-link::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -16px; right: 0;
   background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 16px);
-  background-size: 32px 2px; animation: flow 0.9s linear infinite; opacity: 0.85;
+  animation: flow 0.9s linear infinite; will-change: transform;
 }
-@keyframes flow { to { background-position: 32px 0; } }
+@keyframes flow { to { transform: translateX(16px); } }
 .featured-points { display: grid; gap: 12px; max-width: 760px; }
 .featured-points li { display: flex; gap: 12px; color: var(--muted); }
 .featured-points svg { color: var(--accent); flex-shrink: 0; margin-top: 4px; }
@@ -416,6 +433,8 @@ p { margin: 0; }
   .nav.scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
   .noise { display: none; }
   .card::before { display: none; }
+  /* no tilt on touch: a resting 3D transform still makes every card its own GPU layer */
+  .tilt, .tilt:hover { transform: none; transition: border-color 0.3s; }
   /* glass without live blur: same look, a denser film so text stays crisp over the 3D */
   :root {
     --glass-filter: none;
@@ -446,7 +465,8 @@ p { margin: 0; }
   .flow { flex-direction: column; align-items: stretch; overflow: visible; }
   .flow-step { flex-direction: column; }
   .flow-node { width: 100%; }
-  .flow-link { width: 2px; height: 24px; min-width: 0; flex: none; margin: 4px 0; background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 12px); background-size: 2px 24px; animation-name: flow-v; }
+  .flow-link { width: 2px; height: 24px; min-width: 0; flex: none; margin: 4px 0; }
+  .flow-link::before { left: 0; top: -12px; background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 12px); animation-name: flow-v; }
   .timeline { padding-left: 32px; }
   .timeline-line { left: 5px; }
   .timeline-dot { left: -35px; }
@@ -455,7 +475,7 @@ p { margin: 0; }
   .contact-actions .btn { width: 100%; justify-content: center; }
   .scroll-cue { display: none; }
 }
-@keyframes flow-v { to { background-position: 0 24px; } }
+@keyframes flow-v { to { transform: translateY(12px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

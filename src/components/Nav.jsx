@@ -72,10 +72,15 @@ export function ThemeSwitcher() {
   )
 }
 
+const PILL_SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }
+const MENU_SPRING = { type: 'spring', stiffness: 360, damping: 32 }
+
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
+  const [hovered, setHovered] = useState(null)
+  const pill = hovered ?? active // the glass pill follows the pointer, then settles back on the current section
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30)
@@ -109,10 +114,20 @@ export default function Nav() {
           <span className="logo-mark">SR</span>
           <span className="logo-text">Shivam Rai</span>
         </a>
-        <nav className="nav-links" aria-label="Primary">
+        <nav className="nav-links" aria-label="Primary" onPointerLeave={() => setHovered(null)}>
           {LINKS.map(([h, l]) => (
-            <a key={h} href={h} className={active === h ? 'active' : ''} onClick={(e) => go(e, h)}>
-              {l}
+            <a
+              key={h}
+              href={h}
+              className={pill === h ? 'on-pill' : ''}
+              aria-current={active === h ? 'true' : undefined}
+              onPointerEnter={() => setHovered(h)}
+              onFocus={() => setHovered(h)}
+              onBlur={() => setHovered(null)}
+              onClick={(e) => go(e, h)}
+            >
+              {pill === h && <motion.span layoutId="nav-pill" className="nav-pill" transition={PILL_SPRING} />}
+              <span className="nav-label">{l}</span>
             </a>
           ))}
         </nav>
@@ -130,19 +145,29 @@ export default function Nav() {
         {open && (
           <motion.nav
             className="mobile-menu"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            aria-label="Mobile"
+            initial={{ opacity: 0, y: -24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: MENU_SPRING }}
+            exit={{ opacity: 0, y: -16, scale: 0.98, transition: { duration: 0.18 } }}
           >
-            {LINKS.map(([h, l]) => (
-              <a key={h} href={h} onClick={(e) => go(e, h)}>
-                {l}
-              </a>
-            ))}
-            <a href="/Shivam_Rai_Resume.pdf" target="_blank" rel="noreferrer">
-              Résumé
-            </a>
+            {[...LINKS, ['/Shivam_Rai_Resume.pdf', 'Résumé']].map(([h, l], i) => {
+              const isResume = h.endsWith('.pdf')
+              return (
+                <motion.a
+                  key={h}
+                  href={h}
+                  className={active === h ? 'on-pill' : ''}
+                  aria-current={active === h ? 'true' : undefined}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ ...MENU_SPRING, delay: 0.05 + i * 0.04 }}
+                  {...(isResume ? { target: '_blank', rel: 'noreferrer' } : { onClick: (e) => go(e, h) })}
+                >
+                  {active === h && <motion.span layoutId="mobile-pill" className="nav-pill" transition={PILL_SPRING} />}
+                  <span className="nav-label">{l}</span>
+                </motion.a>
+              )
+            })}
           </motion.nav>
         )}
       </AnimatePresence>

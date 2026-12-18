@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { ThemeProvider } from './lib/theme'
 import { initSmoothScroll } from './lib/scroll'
 import Nav from './components/Nav'
@@ -38,11 +39,12 @@ export default function App() {
 
   return (
     <ThemeProvider>
+      <MotionConfig reducedMotion="user">
       <div className="bg-layer" aria-hidden="true" />
       {webgl && (
         <div className={`canvas-layer ${sceneReady ? 'ready' : ''} ${pastHero ? 'past-hero' : ''}`} aria-hidden="true">
           <Suspense fallback={null}>
-            <Scene />
+            <Scene pastHero={pastHero} />
           </Suspense>
         </div>
       )}
@@ -57,6 +59,7 @@ export default function App() {
         <Certifications />
         <Contact />
       </main>
+      </MotionConfig>
     </ThemeProvider>
   )
 }
