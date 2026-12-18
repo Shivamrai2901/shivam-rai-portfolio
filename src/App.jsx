@@ -21,7 +21,16 @@ export default function App() {
   const [webgl] = useState(hasWebGL)
   const [sceneReady, setSceneReady] = useState(false)
 
+  const [pastHero, setPastHero] = useState(false)
+
   useEffect(() => initSmoothScroll(), [])
+  useEffect(() => {
+    const hero = document.getElementById('top')
+    if (!hero) return
+    const io = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting), { rootMargin: '-35% 0px 0px 0px' })
+    io.observe(hero)
+    return () => io.disconnect()
+  }, [])
   useEffect(() => {
     const id = requestAnimationFrame(() => setSceneReady(true))
     return () => cancelAnimationFrame(id)
@@ -31,7 +40,7 @@ export default function App() {
     <ThemeProvider>
       <div className="bg-layer" aria-hidden="true" />
       {webgl && (
-        <div className={`canvas-layer ${sceneReady ? 'ready' : ''}`} aria-hidden="true">
+        <div className={`canvas-layer ${sceneReady ? 'ready' : ''} ${pastHero ? 'past-hero' : ''}`} aria-hidden="true">
           <Suspense fallback={null}>
             <Scene />
           </Suspense>
