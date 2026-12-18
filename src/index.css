@@ -369,6 +369,12 @@ p { margin: 0; }
   .projects-grid { grid-template-columns: minmax(0, 1fr); }
   .featured-head .chips { justify-content: flex-start; }
 }
+/* Phones: no blur or blend layers over the animating canvas (each forces a full repaint every frame) */
+@media (max-width: 860px), (pointer: coarse) {
+  .nav.scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
+  .noise { display: none; }
+  .card::before { display: none; }
+}
 @media (max-width: 860px) {
   .hero-copy { max-width: none; }
   .hero-title { text-shadow: 0 4px 40px var(--bg); }

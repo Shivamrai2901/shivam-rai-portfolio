@@ -52,7 +52,7 @@ const streamFragment = /* glsl */ `
   }
 `
 
-function DataStream({ count, colors, light }) {
+function DataStream({ count, colors, light, lite }) {
   const mat = useRef()
   const dpr = useThree((s) => s.viewport.dpr)
 
@@ -108,7 +108,7 @@ function DataStream({ count, colors, light }) {
   useFrame((_, delta) => {
     uniforms.uTime.value += reduceMotion ? delta * 0.2 : delta
     uniforms.uPixelRatio.value = dpr
-    uniforms.uSize.value = light ? 34 : 26
+    uniforms.uSize.value = (light ? 34 : 26) * (lite ? 0.8 : 1)
     uniforms.uOpacity.value = light ? 0.9 : 1
     uniforms.uColorA.value.lerp(targetA, 0.06)
     uniforms.uColorB.value.lerp(targetB, 0.06)
@@ -131,7 +131,7 @@ function DataStream({ count, colors, light }) {
 }
 
 /* ---------- The central "data core" ---------- */
-function Core({ colors, light, isMobile }) {
+function Core({ colors, light, isMobile, lite }) {
   const group = useRef()
   const inner = useRef()
   const shell = useRef()
@@ -173,7 +173,7 @@ function Core({ colors, light, isMobile }) {
   return (
     <group ref={group} position={[isMobile ? 0 : 2.35, 0, 0]}>
       <mesh ref={inner}>
-        <icosahedronGeometry args={[1.15, 18]} />
+        <icosahedronGeometry args={[1.15, lite ? 8 : 18]} />
         <MeshDistortMaterial
           ref={coreMat}
           color={colors.core}
@@ -193,7 +193,7 @@ function Core({ colors, light, isMobile }) {
         <torusGeometry args={[2.05, 0.008, 6, 160]} />
         <meshBasicMaterial ref={ringMat} color={colors.wire} transparent opacity={0.5} />
       </mesh>
-      <DataStream count={isMobile ? 1400 : 2600} colors={colors} light={light} />
+      <DataStream count={lite ? 520 : 2600} colors={colors} light={light} lite={lite} />
     </group>
   )
 }
@@ -210,7 +210,9 @@ const BLOCKS = [
   { pos: [1.2, 4.2, -5], geo: 'oct', s: 0.26 },
 ]
 
-function Blocks({ color, light }) {
+function Blocks({ color, light, lite }) {
+  // narrow screens only see the middle of the scene: keep the blocks that land there
+  const blocks = useMemo(() => (lite ? BLOCKS.filter((b) => Math.abs(b.pos[0]) < 3) : BLOCKS), [lite])
   const group = useRef()
   const mats = useRef([])
   const target = useMemo(() => new THREE.Color(color), [color])
@@ -222,7 +224,7 @@ function Blocks({ color, light }) {
   })
   return (
     <group ref={group}>
-      {BLOCKS.map((b, i) => (
+      {blocks.map((b, i) => (
         <Float key={i} speed={reduceMotion ? 0 : 1.2 + (i % 3) * 0.4} rotationIntensity={1.4} floatIntensity={1.2}>
           <mesh position={b.pos} scale={b.s} rotation={[i, i * 0.7, 0]}>
             {b.geo === 'box' && <boxGeometry args={[1, 1, 1]} />}
@@ -264,11 +266,35 @@ function Lights({ colors, light }) {
   )
 }
 
+/* Renders on demand at a fixed rate: a steady 30fps beats a stuttering 45 on phones. */
+function FrameLimiter({ fps }) {
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    let raf
+    let last = 0
+    const interval = 1000 / fps
+    const loop = (t) => {
+      raf = requestAnimationFrame(loop)
+      if (t - last >= interval - 2) {
+        last = t
+        invalidate()
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [fps, invalidate])
+  return null
+}
+
+// Phones, tablets and low-core machines get the light scene. Decided once, so the canvas never resizes mid-scroll.
+const LITE =
+  window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4
+
 export default function Scene() {
   const { theme } = useTheme()
   const colors = theme.three
   const light = theme.light
-  const [dpr, setDpr] = useState(Math.min(window.devicePixelRatio, 1.75))
+  const [dpr, setDpr] = useState(LITE ? 1 : Math.min(window.devicePixelRatio, 1.75))
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 860)
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 860)
@@ -279,21 +305,23 @@ export default function Scene() {
   return (
     <Canvas
       dpr={dpr}
+      frameloop={LITE ? 'demand' : 'always'}
       camera={{ position: [0, 0, 7.5], fov: 45, near: 0.1, far: 50 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false }}
+      gl={{ antialias: !LITE, alpha: true, powerPreference: 'high-performance', stencil: false, depth: true }}
       eventSource={document.getElementById('root')}
       eventPrefix="client"
     >
-      <PerformanceMonitor
-        onIncline={() => setDpr(Math.min(window.devicePixelRatio, 1.75))}
-        onDecline={() => setDpr(1)}
-        flipflops={3}
-        onFallback={() => setDpr(0.85)}
-      />
+      {LITE ? (
+        <FrameLimiter fps={30} />
+      ) : (
+        <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={1} onFallback={() => setDpr(1)} />
+      )}
       <Lights colors={colors} light={light} />
-      <Core colors={colors} light={light} isMobile={isMobile} />
-      <Blocks color={colors.blocks} light={light} />
-      <Sparkles count={isMobile ? 60 : 120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
+      <Core colors={colors} light={light} isMobile={isMobile} lite={LITE} />
+      <Blocks color={colors.blocks} light={light} lite={LITE} />
+      {!LITE && (
+        <Sparkles count={120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
+      )}
       <Rig />
     </Canvas>
   )
