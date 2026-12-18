@@ -3,7 +3,6 @@ export const PROFILE = {
   role: 'Data Engineer',
   location: 'Delhi, India',
   email: 'shivamrai2901@gmail.com',
-  phone: '+91-8090370567',
   linkedin: 'https://www.linkedin.com/in/shivam-rai-454a15248',
   github: 'https://github.com/Shivamrai2901',
   kaggle: 'https://www.kaggle.com/shivamrai2901',

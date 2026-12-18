@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Award, Check, Cloud, Code2, Copy, Database, GraduationCap, Layers, Mail, Phone, Workflow } from 'lucide-react'
+import { Award, Check, Cloud, Code2, Copy, Database, GraduationCap, Layers, Mail, Workflow } from 'lucide-react'
 import { CERTS, EDUCATION, EXPERIENCE, FEATURED, MARQUEE, PROFILE, PROJECTS, SKILLS } from '../lib/data'
 import { GithubIcon, KaggleIcon, LinkedinIcon, Reveal, SectionHead, TiltCard } from './ui'
 
@@ -286,9 +286,6 @@ export function Contact() {
           </a>
           <a href={PROFILE.kaggle} target="_blank" rel="noreferrer">
             <KaggleIcon /> Kaggle
-          </a>
-          <a href={`tel:${PROFILE.phone.replace(/-/g, '')}`}>
-            <Phone size={18} /> {PROFILE.phone}
           </a>
         </div>
       </Reveal>
