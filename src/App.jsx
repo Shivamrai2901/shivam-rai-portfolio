@@ -1,12 +1,13 @@
-import { lazy, startTransition, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { LazyMotion, MotionConfig } from 'framer-motion'
-import { ThemeProvider } from './lib/theme'
-import { initSmoothScroll } from './lib/scroll'
-import { DEPTH_CARDS, USE_STATIC_ORB } from './lib/device'
-import Nav from './components/Nav'
-import Hero from './components/Hero'
+import { ThemeProvider, useTheme } from './lib/theme'
+import { USE_STATIC_ORB } from './lib/device'
+import { ITEMS, KINDS } from './lib/items'
+import { PROFILE } from './lib/data'
+import Header from './components/Header'
+import Explore from './components/Explore'
+import Panel from './components/Panel'
 import MobileOrb from './components/MobileOrb'
-import { About, Certifications, Contact, Experience, Projects, Skills } from './components/Sections'
 
 // Three.js lives in its own chunk, fetched by computers once the page is idle. Phones never request it (MobileOrb).
 const Scene = lazy(() => import('./components/Scene'))
@@ -19,87 +20,106 @@ function hasWebGL() {
     return false
   }
 }
-
 const loadFeatures = () => import('./lib/motion-features').then((r) => r.default)
+const whenIdle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 300))
 
-const whenIdle = (fn) =>
-  'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 300)
+// deep links: #about, #contact, #index, or an item id
+function viewFromHash() {
+  const h = decodeURIComponent(window.location.hash.slice(1))
+  if (['about', 'contact', 'index'].includes(h)) return { type: h }
+  const item = ITEMS.find((it) => it.id === h)
+  return item ? { type: 'item', item } : null
+}
+
+function Room() {
+  const { key: themeKey } = useTheme()
+  const [view, setView] = useState(viewFromHash)
+  const [filter, setFilter] = useState('all')
+  const [load3D, setLoad3D] = useState(false)
+  const [live, setLive] = useState(false)
+  const api = useRef()
+
+  useEffect(() => {
+    if (!USE_STATIC_ORB) whenIdle(() => hasWebGL() && setLoad3D(true))
+  }, [])
+  useEffect(() => {
+    const id = view ? (view.type === 'item' ? view.item.id : view.type) : ''
+    if (decodeURIComponent(window.location.hash.slice(1)) !== id)
+      history.replaceState(null, '', id ? `#${id}` : window.location.pathname + window.location.search)
+  }, [view])
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const openItem = useCallback((item) => {
+    setView({ type: 'item', item })
+    api.current?.bringToFront(ITEMS.indexOf(item))
+  }, [])
+  const close = useCallback(() => setView(null), [])
+  const home = useCallback(() => (setView(null), setFilter('all')), [])
+
+  const center = USE_STATIC_ORB ? (
+    <MobileOrb />
+  ) : (
+    load3D && (
+      <div className={`scene-wrap ${live ? 'live' : ''}`}>
+        <Suspense fallback={null}>
+          <Scene onReady={() => setLive(true)} />
+        </Suspense>
+      </div>
+    )
+  )
+
+  return (
+    <>
+      <div className="bg-layer" aria-hidden="true" />
+      <Explore items={ITEMS} filter={filter} paused={!!view} onOpen={openItem} center={center} apiRef={api} themeKey={themeKey} />
+      <div className="vignette" aria-hidden="true" />
+      <div className="noise" aria-hidden="true" />
+
+      <Header view={view} onView={setView} onHome={home} />
+
+      <main className="caption">
+        <p className="status-pill">Open to data engineering roles</p>
+        <h1>{PROFILE.name}</h1>
+        <p className="caption-role">
+          <span className="role-long">
+            {PROFILE.role} building pipelines and production data systems on AWS, Azure and Microsoft Fabric. {PROFILE.location}.
+          </span>
+          <span className="role-short">
+            {PROFILE.role} · {PROFILE.location}
+          </span>
+        </p>
+      </main>
+
+      <footer className="dock">
+        <div className="filters" role="toolbar" aria-label="Show">
+          {KINDS.map(([k, label]) => (
+            <button key={k} className={`filter ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">
+          <span className="hint-fine">Scroll, drag or use the arrow keys.</span>
+          <span className="hint-touch">Swipe to turn the room.</span> Tap a card to open it.
+        </p>
+      </footer>
+
+      <Panel view={view} onClose={close} onOpen={openItem} />
+    </>
+  )
+}
 
 export default function App() {
-  const [layerReady, setLayerReady] = useState(false)
-  const [load3D, setLoad3D] = useState(false)
-  const [live, setLive] = useState(false) // the live scene has drawn its first frame
-  const [pastHero, setPastHero] = useState(false)
-  // Hero paints first; the rest of the page renders in an interruptible transition so the first frame is not blocked.
-  const [sectionsReady, setSectionsReady] = useState(() => !!window.location.hash)
-
-  useEffect(() => initSmoothScroll(), [])
-  useEffect(() => {
-    const hero = document.getElementById('top')
-    if (!hero) return
-    const io = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting), { rootMargin: '-35% 0px 0px 0px' })
-    io.observe(hero)
-    return () => io.disconnect()
-  }, [])
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      setLayerReady(true)
-      startTransition(() => setSectionsReady(true))
-    })
-    if (!USE_STATIC_ORB) whenIdle(() => hasWebGL() && setLoad3D(true))
-    return () => cancelAnimationFrame(id)
-  }, [])
-
-  // Touch screens: mark each card as it first enters the screen, which plays its 3D entrance once.
-  useEffect(() => {
-    if (!DEPTH_CARDS) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        let n = 0 // cards arriving together cascade in
-        for (const e of entries) {
-          if (!e.isIntersecting) continue
-          e.target.style.transitionDelay = `${Math.min(n++, 5) * 70}ms`
-          e.target.classList.add('in')
-          io.unobserve(e.target)
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px' }
-    )
-    document.querySelectorAll('.card:not(.in), .edu-card:not(.in), .stats:not(.in)').forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [sectionsReady])
-
   return (
     <ThemeProvider>
       <LazyMotion features={loadFeatures} strict>
-      <MotionConfig reducedMotion="user">
-        <div className="bg-layer" aria-hidden="true" />
-        <div className={`canvas-layer ${layerReady ? 'ready' : ''} ${pastHero ? 'past-hero' : ''} ${live ? 'live' : ''}`} aria-hidden="true">
-          {USE_STATIC_ORB && <MobileOrb paused={pastHero} />}
-          {load3D && (
-            <div className="scene-wrap">
-              <Suspense fallback={null}>
-                <Scene pastHero={pastHero} onReady={() => setLive(true)} />
-              </Suspense>
-            </div>
-          )}
-        </div>
-        <div className="noise" aria-hidden="true" />
-        <Nav sectionsReady={sectionsReady} />
-        <main>
-          <Hero />
-          {sectionsReady && (
-            <>
-              <About />
-              <Skills />
-              <Experience />
-              <Projects />
-              <Certifications />
-              <Contact />
-            </>
-          )}
-        </main>
-      </MotionConfig>
+        <MotionConfig reducedMotion="user">
+          <Room />
+        </MotionConfig>
       </LazyMotion>
     </ThemeProvider>
   )

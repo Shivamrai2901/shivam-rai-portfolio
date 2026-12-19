@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Float, MeshDistortMaterial, PerformanceMonitor, Sparkles } from '@react-three/drei'
-import { scrollState } from '../lib/scroll'
+import { MeshDistortMaterial, PerformanceMonitor, Sparkles } from '@react-three/drei'
+import { exploreState } from '../lib/explore'
 import { useTheme } from '../lib/theme'
 import { LOOP_SECONDS, ORB_LOOP, ORB_SHOT } from '../lib/device'
 
@@ -164,7 +164,7 @@ function DataStream({ count, colors, light, lite }) {
 }
 
 /* ---------- The central "data core" ---------- */
-function Core({ colors, light, isMobile, lite }) {
+function Core({ colors, light, lite }) {
   const group = useRef()
   const inner = useRef()
   const shell = useRef()
@@ -185,10 +185,8 @@ function Core({ colors, light, isMobile, lite }) {
   )
 
   useFrame((state, delta) => {
-    const p = scrollState.progress
     const t = state.clock.elapsedTime
     const g = group.current
-    const baseX = isMobile ? 0 : 2.35
 
     if (ORB_LOOP) {
       // everything below is periodic in LOOP_SECONDS
@@ -217,16 +215,12 @@ function Core({ colors, light, isMobile, lite }) {
       return
     }
 
-    // scroll choreography: drift side-to-side through sections, rotate and breathe
-    const tx = baseX * Math.cos(p * Math.PI * 3)
-    const ty = isMobile ? 0.9 - p * 0.4 : -p * 0.6
-    const tz = isMobile ? -1.6 : -p * 1.2
-    g.position.x = damp(g.position.x, tx, 2.2, delta)
-    g.position.y = damp(g.position.y, ty + Math.sin(t * 0.6) * 0.08, 2.2, delta)
-    g.position.z = damp(g.position.z, tz, 2.2, delta)
-    g.rotation.x = damp(g.rotation.x, p * Math.PI * 1.2 + state.pointer.y * 0.25, 3, delta)
-    g.rotation.y = damp(g.rotation.y, p * Math.PI * 2 + state.pointer.x * 0.35, 3, delta)
-
+    // centred in the room: turns with the ring of cards and leans toward the pointer
+    g.position.x = damp(g.position.x, 0, 2.2, delta)
+    g.position.y = damp(g.position.y, Math.sin(t * 0.6) * 0.06, 2.2, delta)
+    g.position.z = damp(g.position.z, 0, 2.2, delta)
+    g.rotation.x = damp(g.rotation.x, 0.22 + state.pointer.y * 0.2, 3, delta)
+    g.rotation.y = damp(g.rotation.y, exploreState.spin * 0.7 + state.pointer.x * 0.3, 3, delta)
     const spin = reduceMotion ? 0.03 : 0.18
     inner.current.rotation.y += delta * spin
     shell.current.rotation.y -= delta * spin * 0.6
@@ -239,7 +233,7 @@ function Core({ colors, light, isMobile, lite }) {
   })
 
   return (
-    <group ref={group} position={[isMobile ? 0 : 2.35, 0, 0]}>
+    <group ref={group}>
       <mesh ref={inner}>
         <icosahedronGeometry args={[1.15, lite ? 8 : 18]} />
         <MeshDistortMaterial
@@ -262,53 +256,6 @@ function Core({ colors, light, isMobile, lite }) {
         <meshBasicMaterial ref={ringMat} color={colors.wire} transparent opacity={0.5} />
       </mesh>
       <DataStream count={lite && !ORB_LOOP ? 520 : 2600} colors={colors} light={light} lite={lite} />
-    </group>
-  )
-}
-
-/* ---------- Floating "data blocks" scattered in space ---------- */
-const BLOCKS = [
-  { pos: [-6.6, 2.9, -3], geo: 'box', s: 0.34 },
-  { pos: [-6.9, -2.7, -2], geo: 'oct', s: 0.38 },
-  { pos: [4.8, 3.0, -3], geo: 'oct', s: 0.3 },
-  { pos: [5.6, -2.7, -2], geo: 'box', s: 0.28 },
-  { pos: [-9.0, 0.2, -6], geo: 'tet', s: 0.42 },
-  { pos: [1.4, -3.8, -3], geo: 'box', s: 0.24 },
-  { pos: [-2.6, 4.6, -6], geo: 'tet', s: 0.3 },
-  { pos: [1.2, 4.2, -5], geo: 'oct', s: 0.26 },
-]
-
-function Blocks({ color, light, lite }) {
-  // narrow screens only see the middle of the scene: keep the blocks that land there
-  const blocks = useMemo(() => (lite ? BLOCKS.filter((b) => Math.abs(b.pos[0]) < 3) : BLOCKS), [lite])
-  const group = useRef()
-  const mats = useRef([])
-  const target = useMemo(() => new THREE.Color(color), [color])
-  useFrame((state, delta) => {
-    const p = scrollState.progress
-    group.current.position.y = damp(group.current.position.y, p * 4, 2, delta)
-    group.current.rotation.z = damp(group.current.rotation.z, p * 0.6, 2, delta)
-    for (const m of mats.current) m && m.color.lerp(target, 0.06)
-  })
-  return (
-    <group ref={group}>
-      {blocks.map((b, i) => (
-        <Float key={i} speed={reduceMotion ? 0 : 1.2 + (i % 3) * 0.4} rotationIntensity={1.4} floatIntensity={1.2}>
-          <mesh position={b.pos} scale={b.s} rotation={[i, i * 0.7, 0]}>
-            {b.geo === 'box' && <boxGeometry args={[1, 1, 1]} />}
-            {b.geo === 'oct' && <octahedronGeometry args={[1, 0]} />}
-            {b.geo === 'tet' && <tetrahedronGeometry args={[1, 0]} />}
-            <meshStandardMaterial
-              ref={(m) => (mats.current[i] = m)}
-              color={color}
-              roughness={0.3}
-              metalness={light ? 0.1 : 0.6}
-              flatShading
-              wireframe={i % 3 === 1}
-            />
-          </mesh>
-        </Float>
-      ))}
     </group>
   )
 }
@@ -391,17 +338,11 @@ function FirstFrame({ onReady }) {
   return null
 }
 
-export default function Scene({ pastHero = false, onReady }) {
+export default function Scene({ onReady }) {
   const { theme, key: themeKey } = useTheme()
   const colors = theme.three
   const light = theme.light
   const [dpr, setDpr] = useState(ORB_SHOT ? window.devicePixelRatio : LITE ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 1.75))
-  const [isMobile, setIsMobile] = useState(() => !ORB_SHOT && window.innerWidth < 860)
-  useEffect(() => {
-    const onResize = () => setIsMobile(!ORB_SHOT && window.innerWidth < 860)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
 
   return (
     <Canvas
@@ -412,11 +353,10 @@ export default function Scene({ pastHero = false, onReady }) {
       eventSource={document.getElementById('root')}
       eventPrefix="client"
     >
-      {LITE && <FrameLimiter fps={30} active={!pastHero} kick={themeKey} />}
+      {LITE && <FrameLimiter fps={30} active kick={themeKey} />}
       {!LITE && !ORB_SHOT && <PerformanceMonitor onDecline={() => setDpr(1)} flipflops={1} onFallback={() => setDpr(1)} />}
       <Lights colors={colors} light={light} />
-      <Core colors={colors} light={light} isMobile={isMobile} lite={LITE} />
-      {!ORB_SHOT && <Blocks color={colors.blocks} light={light} lite={LITE} />}
+      <Core colors={colors} light={light} lite={LITE} />
       {!LITE && !ORB_SHOT && (
         <Sparkles count={120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
       )}

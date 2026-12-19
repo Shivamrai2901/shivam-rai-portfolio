@@ -15,7 +15,3 @@ export const USE_STATIC_ORB = !ORB_SHOT && (mq('(pointer: coarse)') || window.in
 const nav = typeof navigator !== 'undefined' ? navigator : {}
 export const ORB_VIDEO =
   USE_STATIC_ORB && !params.has('static') && !mq('(prefers-reduced-motion: reduce)') && !nav.connection?.saveData
-
-// Touch screens: cards play a one-off 3D entrance (see .depth-ready in index.css). Set before first paint so they never flash.
-export const DEPTH_CARDS = USE_STATIC_ORB && !mq('(prefers-reduced-motion: reduce)')
-if (DEPTH_CARDS) document.documentElement.classList.add('depth-ready')
