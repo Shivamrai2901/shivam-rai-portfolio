@@ -8,8 +8,7 @@ export function useRoll() {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const els = [...document.querySelectorAll('[data-roll]')]
-    const rises = [...document.querySelectorAll('.rise')]
-    if (!els.length && !rises.length) return
+    if (!els.length) return
 
     const live = new Set()
     const io = new IntersectionObserver(
@@ -23,7 +22,6 @@ export function useRoll() {
       { rootMargin: '25% 0px 25% 0px' }
     )
     els.forEach((el) => io.observe(el))
-    rises.forEach((el) => io.observe(el))
 
     let raf = 0
     const queue = () => {
@@ -40,19 +38,7 @@ export function useRoll() {
 
       // read everything first, then write, so layout is not thrashed
       const rects = []
-      const bands = []
-      for (const el of live) {
-        if (el.classList.contains('rise')) bands.push([el, el.previousElementSibling.getBoundingClientRect().bottom])
-        else rects.push([el, el.getBoundingClientRect()])
-      }
-
-      // each section starts tucked under its horizon and slides out of it
-      const T = phone ? 130 : 210
-      for (const [el, bottom] of bands) {
-        let k = Math.min(1, Math.max(0, (bottom - vh * 0.3) / (vh * 0.62)))
-        k = k * k * (3 - 2 * k)
-        el.style.transform = k < 0.002 ? '' : `translate3d(0, ${(-T * k).toFixed(1)}px, 0)`
-      }
+      for (const el of live) rects.push([el, el.getBoundingClientRect()])
 
       for (const [el, r] of rects) {
         const enter = Math.min(1, Math.max(0, (r.top - (vh - zone)) / zone))
@@ -88,11 +74,31 @@ export function useRoll() {
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', queue)
       window.removeEventListener('resize', queue)
-      rises.forEach((el) => (el.style.transform = ''))
       els.forEach((el) => {
         el.style.transform = ''
         el.style.opacity = ''
       })
     }
+  }, [])
+}
+
+// Replays the glow burst each time a section scrolls into view.
+export function useBurst() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const bursts = [...document.querySelectorAll('.burst')]
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const b = e.target.querySelector('.burst')
+          if (!b) continue
+          if (e.isIntersecting) b.classList.add('go')
+          else b.classList.remove('go')
+        }
+      },
+      { rootMargin: '-28% 0px -28% 0px' }
+    )
+    bursts.forEach((b) => io.observe(b.parentElement))
+    return () => io.disconnect()
   }, [])
 }

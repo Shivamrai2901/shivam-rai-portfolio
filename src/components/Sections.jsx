@@ -13,12 +13,13 @@ function Corners() {
   )
 }
 
-// The header's sky, repeated as a horizon above each section.
-// The section's content slides out from under its bottom edge.
-function Horizon() {
+// A burst of the header's sky that flares behind a section as it arrives.
+function Burst() {
   return (
-    <div className="horizon" aria-hidden="true">
-      <span className="horizon-flare" />
+    <div className="burst" aria-hidden="true">
+      <span className="burst-core" />
+      <span className="burst-ring" />
+      <span className="burst-flare" />
     </div>
   )
 }
@@ -26,7 +27,7 @@ function Horizon() {
 export function Glance() {
   return (
     <section className="section glance" aria-labelledby="glance-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <h2 id="glance-h" className="small-head" data-reveal>At a glance</h2>
       <div className="grid-card stats" data-roll>
@@ -138,7 +139,7 @@ const CRAFT = [
 export function Craft() {
   return (
     <section className="section" aria-labelledby="craft-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <h2 id="craft-h" className="big-head" data-reveal>How I build data systems</h2>
       <div className="splits">
@@ -164,7 +165,7 @@ export function Craft() {
 export function Experience() {
   return (
     <section className="section" id="experience" aria-labelledby="exp-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <div className="center-head" data-reveal>
         <h2 id="exp-h" className="big-head">Experience</h2>
@@ -197,7 +198,7 @@ export function Experience() {
 export function Skills() {
   return (
     <section className="section" id="skills" aria-labelledby="skills-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <div className="center-head" data-reveal>
         <h2 id="skills-h" className="big-head">Skills</h2>
@@ -223,7 +224,7 @@ export function Skills() {
 export function Certs() {
   return (
     <section className="section" id="certs" aria-labelledby="certs-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <article className="split" data-roll>
         <div className="split-copy">
@@ -269,7 +270,7 @@ export function Contact() {
   ]
   return (
     <section className="section" id="contact" aria-labelledby="contact-h">
-      <Horizon />
+      <Burst />
       <div className="rise">
       <div className="dark-block" data-roll>
         <span className="dark-glow" aria-hidden="true" />
