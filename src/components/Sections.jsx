@@ -13,9 +13,21 @@ function Corners() {
   )
 }
 
+// The header's sky, repeated as a horizon above each section.
+// The section's content slides out from under its bottom edge.
+function Horizon() {
+  return (
+    <div className="horizon" aria-hidden="true">
+      <span className="horizon-flare" />
+    </div>
+  )
+}
+
 export function Glance() {
   return (
     <section className="section glance" aria-labelledby="glance-h">
+      <Horizon />
+      <div className="rise">
       <h2 id="glance-h" className="small-head" data-reveal>At a glance</h2>
       <div className="grid-card stats" data-roll>
         {STATS.map((s, i) => {
@@ -28,6 +40,7 @@ export function Glance() {
             </div>
           )
         })}
+      </div>
       </div>
     </section>
   )
@@ -125,6 +138,8 @@ const CRAFT = [
 export function Craft() {
   return (
     <section className="section" aria-labelledby="craft-h">
+      <Horizon />
+      <div className="rise">
       <h2 id="craft-h" className="big-head" data-reveal>How I build data systems</h2>
       <div className="splits">
         {CRAFT.map(({ title, text, tone, Visual }, i) => (
@@ -141,6 +156,7 @@ export function Craft() {
           </article>
         ))}
       </div>
+      </div>
     </section>
   )
 }
@@ -148,6 +164,8 @@ export function Craft() {
 export function Experience() {
   return (
     <section className="section" id="experience" aria-labelledby="exp-h">
+      <Horizon />
+      <div className="rise">
       <div className="center-head" data-reveal>
         <h2 id="exp-h" className="big-head">Experience</h2>
         <p className="sub">Intern to engineer across three companies</p>
@@ -171,6 +189,7 @@ export function Experience() {
           </li>
         ))}
       </ol>
+      </div>
     </section>
   )
 }
@@ -178,6 +197,8 @@ export function Experience() {
 export function Skills() {
   return (
     <section className="section" id="skills" aria-labelledby="skills-h">
+      <Horizon />
+      <div className="rise">
       <div className="center-head" data-reveal>
         <h2 id="skills-h" className="big-head">Skills</h2>
         <p className="sub">Python, SQL and PySpark first, cloud and BI around them</p>
@@ -194,6 +215,7 @@ export function Skills() {
           )
         })}
       </div>
+      </div>
     </section>
   )
 }
@@ -201,6 +223,8 @@ export function Skills() {
 export function Certs() {
   return (
     <section className="section" id="certs" aria-labelledby="certs-h">
+      <Horizon />
+      <div className="rise">
       <article className="split" data-roll>
         <div className="split-copy">
           <h2 id="certs-h">Certified on Fabric and Azure</h2>
@@ -232,6 +256,7 @@ export function Certs() {
           </div>
         </div>
       </article>
+      </div>
     </section>
   )
 }
@@ -244,6 +269,8 @@ export function Contact() {
   ]
   return (
     <section className="section" id="contact" aria-labelledby="contact-h">
+      <Horizon />
+      <div className="rise">
       <div className="dark-block" data-roll>
         <span className="dark-glow" aria-hidden="true" />
         <div className="dark-top">
@@ -277,6 +304,7 @@ export function Contact() {
             </a>
           ))}
         </div>
+      </div>
       </div>
     </section>
   )
