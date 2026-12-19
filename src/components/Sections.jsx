@@ -223,7 +223,6 @@ export function Skills() {
 export function Certs() {
   return (
     <section className="section" id="certs" aria-labelledby="certs-h">
-      <Burst />
       <div className="rise">
       <article className="split" data-roll>
         <div className="split-copy">
