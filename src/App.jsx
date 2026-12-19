@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
+import { useRoll } from './lib/roll'
 import { Glance, Craft, Experience, Skills, Certs, Contact, Footer } from './components/Sections'
 
 // Fade sections up once as they enter the viewport. One observer for the page.
@@ -29,6 +30,7 @@ function useReveal() {
 
 export default function App() {
   useReveal()
+  useRoll()
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>

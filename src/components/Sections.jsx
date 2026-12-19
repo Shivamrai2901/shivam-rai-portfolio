@@ -17,7 +17,7 @@ export function Glance() {
   return (
     <section className="section glance" aria-labelledby="glance-h">
       <h2 id="glance-h" className="small-head" data-reveal>At a glance</h2>
-      <div className="grid-card stats" data-reveal>
+      <div className="grid-card stats" data-roll>
         {STATS.map((s, i) => {
           const Icon = STAT_ICONS[i]
           return (
@@ -128,7 +128,7 @@ export function Craft() {
       <h2 id="craft-h" className="big-head" data-reveal>How I build data systems</h2>
       <div className="splits">
         {CRAFT.map(({ title, text, tone, Visual }, i) => (
-          <article className={`split ${i % 2 ? 'split-flip' : ''}`} key={title} data-reveal>
+          <article className={`split ${i % 2 ? 'split-flip' : ''}`} key={title} data-roll>
             <div className={`visual visual-${tone}`}>
               <Corners />
               <span className="visual-glow" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function Experience() {
       </div>
       <ol className="jobs">
         {EXPERIENCE.map((j) => (
-          <li className="job" key={j.company} data-reveal>
+          <li className="job" key={j.company} data-roll>
             <div className="job-head">
               <div>
                 <h3>{j.role}</h3>
@@ -182,7 +182,7 @@ export function Skills() {
         <h2 id="skills-h" className="big-head">Skills</h2>
         <p className="sub">Python, SQL and PySpark first, cloud and BI around them</p>
       </div>
-      <div className="grid-card skills" data-reveal>
+      <div className="grid-card skills" data-roll>
         {SKILLS.map((g) => {
           const Icon = SKILL_ICONS[g.icon] || Layers
           return (
@@ -201,7 +201,7 @@ export function Skills() {
 export function Certs() {
   return (
     <section className="section" id="certs" aria-labelledby="certs-h">
-      <article className="split" data-reveal>
+      <article className="split" data-roll>
         <div className="split-copy">
           <h2 id="certs-h">Certified on Fabric and Azure</h2>
           <p>
@@ -244,7 +244,7 @@ export function Contact() {
   ]
   return (
     <section className="section" id="contact" aria-labelledby="contact-h">
-      <div className="dark-block" data-reveal>
+      <div className="dark-block" data-roll>
         <span className="dark-glow" aria-hidden="true" />
         <div className="dark-top">
           <span className="logo-tile" aria-hidden="true">SR</span>
