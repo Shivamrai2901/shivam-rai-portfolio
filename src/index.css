@@ -1860,16 +1860,47 @@ ol {
   color: var(--on-dark-3);
 }
 
+/* footer: the header's sky, mirrored, so the page ends where it began */
 .footer {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 16px;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 40px 16px 48px;
-  color: var(--muted);
+  min-height: 440px;
+  margin-top: 96px;
+  padding: 0 var(--pad) 44px;
+  overflow: clip;
+  color: var(--on-dark-2);
   font-size: 15px;
+  background:
+    radial-gradient(55% 42% at 50% 44%, color-mix(in srgb, var(--orange-3) 60%, transparent), transparent 70%),
+    linear-gradient(
+      0deg,
+      var(--ember-0) 0%,
+      var(--ember-1) 14%,
+      var(--ember-2) 32%,
+      var(--rust) 52%,
+      var(--orange-2) 64%,
+      var(--orange-3) 76%,
+      var(--peach-2) 90%,
+      var(--cream) 100%
+    );
+}
+.footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  z-index: -1;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--peach-3) 70%, transparent) 50%, transparent);
+  opacity: 0.5;
+}
+.footer > span {
+  line-height: 44px;
 }
 .footer a {
   display: grid;
@@ -1877,7 +1908,10 @@ ol {
   min-height: 44px;
 }
 .footer a:hover {
-  color: var(--ink);
+  color: var(--on-dark);
+}
+.footer :focus-visible {
+  outline-color: var(--on-dark);
 }
 
 /* ============ Tablet ============ */
@@ -2179,7 +2213,9 @@ ol {
     margin-top: 32px;
   }
   .footer {
-    padding: 32px 20px 40px;
+    min-height: 320px;
+    margin-top: 64px;
+    padding: 0 20px 32px;
   }
 }
 
