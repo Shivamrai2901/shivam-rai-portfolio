@@ -446,11 +446,20 @@ p { margin: 0; }
 }
 @keyframes orb-in { from { transform: scale(0.88); } to { transform: scale(1); } }
 .canvas-layer.past-hero .orb-float, .canvas-layer.past-hero .orb-float::before { animation-play-state: paused; }
-/* the live scene fades in over the picture once it has drawn real frames */
+/* computers: the live scene fades in once it has drawn real frames */
 .scene-wrap { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
 .canvas-layer.live .scene-wrap { opacity: 1; }
-.orb { transition: opacity 1.2s var(--ease); }
-.canvas-layer.live .orb { opacity: 0; }
+/* phones: the still hands over to the video loop (its first frame is the still); tilting the phone leans it */
+.orb-tilt {
+  position: absolute; inset: 0;
+  transform: perspective(900px) rotateX(calc(var(--gy, 0) * -9deg)) rotateY(calc(var(--gx, 0) * 11deg))
+    translate3d(calc(var(--gx, 0) * 14px), calc(var(--gy, 0) * 10px), 0);
+  transition: transform 0.3s linear;
+}
+.orb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s var(--ease); }
+.orb.playing .orb-canvas { opacity: 1; }
+.orb.playing .orb-img { opacity: 0; }
+.orb-video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 
 /* Touch screens: each card flips up into place in 3D the first time it enters the screen, then a light sheen
    crosses it. One-off transitions on transform and opacity: the GPU plays them, and plain scrolling costs nothing.

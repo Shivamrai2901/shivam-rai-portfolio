@@ -4,7 +4,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, MeshDistortMaterial, PerformanceMonitor, Sparkles } from '@react-three/drei'
 import { scrollState } from '../lib/scroll'
 import { useTheme } from '../lib/theme'
-import { ORB_SHOT } from '../lib/device'
+import { LOOP_SECONDS, ORB_LOOP, ORB_SHOT } from '../lib/device'
+
+// Loop-render clock (seconds into the loop), set frame by frame by scripts/render-orb-loop.mjs
+const LOOP = { t: 0 }
+const TAU = Math.PI * 2
 
 const damp = THREE.MathUtils.damp
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -14,6 +18,8 @@ const streamVertex = /* glsl */ `
   uniform float uTime;
   uniform float uSize;
   uniform float uPixelRatio;
+  uniform float uPacket;
+  uniform float uWobble;
   attribute float aRadius;
   attribute float aAngle;
   attribute float aSpeed;
@@ -27,7 +33,7 @@ const streamVertex = /* glsl */ `
 
   void main(){
     float a = aAngle + uTime * aSpeed;
-    float r = aRadius + sin(uTime * 0.9 + aRand * 6.2831) * 0.06;
+    float r = aRadius + sin(uTime * uWobble + aRand * 6.2831) * 0.06;
     vec3 p = vec3(cos(a) * r, (aRand - 0.5) * 0.14, sin(a) * r);
     p = rotZ(aTilt.y) * rotX(aTilt.x) * p;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -35,7 +41,7 @@ const streamVertex = /* glsl */ `
     gl_PointSize = uSize * uPixelRatio * (0.45 + aRand) / -mv.z;
     vRand = aRand;
     // packets of data travelling along each lane
-    vAlpha = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(a * 5.0 - uTime * 1.5 + aRand * 1.5), 4.0);
+    vAlpha = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(a * 5.0 - uTime * uPacket + aRand * 1.5), 4.0);
   }
 `
 const streamFragment = /* glsl */ `
@@ -72,7 +78,30 @@ function DataStream({ count, colors, light, lite }) {
     const speed = new Float32Array(count)
     const rand = new Float32Array(count)
     const tilt = new Float32Array(count * 2)
-    for (let i = 0; i < count; i++) {
+    if (ORB_LOOP) {
+      // Seamless loop: every lane is 5-fold symmetric and turns exactly one fifth in LOOP_SECONDS,
+      // so the last frame flows straight into the first (5 also keeps the packet pattern in step).
+      const fold = 5
+      const per = Math.floor(count / lanes.length / fold)
+      let i = 0
+      lanes.forEach((lane) => {
+        const dir = lane[2] > 3 ? -1 : 1
+        for (let k = 0; k < per; k++) {
+          const r0 = lane[2] + (Math.random() - 0.5) * 0.22
+          const a0 = Math.random() * (TAU / fold)
+          const rr = Math.random()
+          for (let f = 0; f < fold; f++, i++) {
+            radius[i] = r0
+            angle[i] = a0 + (f * TAU) / fold
+            speed[i] = (dir * TAU) / fold / LOOP_SECONDS
+            rand[i] = rr
+            tilt[i * 2] = lane[0]
+            tilt[i * 2 + 1] = lane[1]
+          }
+        }
+      })
+      for (; i < count; i++) radius[i] = 0 // spare slots: parked at the centre, hidden behind the core
+    } else for (let i = 0; i < count; i++) {
       const lane = lanes[i % lanes.length]
       radius[i] = lane[2] + (Math.random() - 0.5) * 0.22
       angle[i] = Math.random() * Math.PI * 2
@@ -96,6 +125,8 @@ function DataStream({ count, colors, light, lite }) {
       uTime: { value: 0 },
       uSize: { value: 26 },
       uPixelRatio: { value: 1 },
+      uPacket: { value: ORB_LOOP ? (2 * TAU) / LOOP_SECONDS : 1.5 },
+      uWobble: { value: ORB_LOOP ? TAU / LOOP_SECONDS : 0.9 },
       uOpacity: { value: 1 },
       uColorA: { value: new THREE.Color(colors.a) },
       uColorB: { value: new THREE.Color(colors.b) },
@@ -107,12 +138,13 @@ function DataStream({ count, colors, light, lite }) {
   const targetB = useMemo(() => new THREE.Color(colors.b), [colors.b])
 
   useFrame((_, delta) => {
-    uniforms.uTime.value += reduceMotion ? delta * 0.2 : delta
+    if (ORB_LOOP) uniforms.uTime.value = LOOP.t
+    else uniforms.uTime.value += reduceMotion ? delta * 0.2 : delta
     uniforms.uPixelRatio.value = dpr
     uniforms.uSize.value = (light ? 34 : 26) * (lite ? 0.8 : 1)
     uniforms.uOpacity.value = light ? 0.9 : 1
-    uniforms.uColorA.value.lerp(targetA, 0.06)
-    uniforms.uColorB.value.lerp(targetB, 0.06)
+    uniforms.uColorA.value.lerp(targetA, ORB_LOOP ? 1 : 0.06)
+    uniforms.uColorB.value.lerp(targetB, ORB_LOOP ? 1 : 0.06)
   })
 
   return (
@@ -139,6 +171,14 @@ function Core({ colors, light, isMobile, lite }) {
   const coreMat = useRef()
   const shellMat = useRef()
   const ringMat = useRef()
+  // loop mode: a vertex of the shell on the y axis, so turning it a fifth of a turn lands on itself
+  const shellGeo = useMemo(() => {
+    if (!ORB_LOOP) return null
+    const geo = new THREE.IcosahedronGeometry(1, 1)
+    const t = (1 + Math.sqrt(5)) / 2
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, t, 0).normalize(), new THREE.Vector3(0, 1, 0))
+    return geo.applyQuaternion(q)
+  }, [])
   const target = useMemo(
     () => ({ core: new THREE.Color(colors.core), emissive: new THREE.Color(colors.emissive), wire: new THREE.Color(colors.wire) }),
     [colors]
@@ -150,6 +190,21 @@ function Core({ colors, light, isMobile, lite }) {
     const g = group.current
     const baseX = isMobile ? 0 : 2.35
 
+    if (ORB_LOOP) {
+      // everything below is periodic in LOOP_SECONDS
+      const ph = (TAU * LOOP.t) / LOOP_SECONDS
+      g.position.set(0, 0, 0)
+      g.rotation.set(0.32 + Math.sin(ph) * 0.05, 0.55 + Math.sin(ph) * 0.12, 0)
+      g.scale.setScalar(1.0)
+      inner.current.rotation.y = Math.sin(ph) * 0.35
+      coreMat.current.time = Math.sin(ph) * 2.0 // the wobble sways and returns
+      shell.current.rotation.set(0, -(TAU / 5) * (LOOP.t / LOOP_SECONDS), 0) // a fifth of a turn matches the shell's 5-fold symmetry
+      coreMat.current.color.copy(target.core)
+      coreMat.current.emissive.copy(target.emissive)
+      shellMat.current.color.copy(target.wire)
+      ringMat.current.color.copy(target.wire)
+      return
+    }
     if (ORB_SHOT) {
       // still portrait for the pre-rendered phone image: centred, posed, framed with its particle lanes
       g.position.set(0, 0, 0)
@@ -199,14 +254,14 @@ function Core({ colors, light, isMobile, lite }) {
         />
       </mesh>
       <mesh ref={shell} scale={1.65}>
-        <icosahedronGeometry args={[1, 1]} />
+        {ORB_LOOP ? <primitive object={shellGeo} attach="geometry" /> : <icosahedronGeometry args={[1, 1]} />}
         <meshBasicMaterial ref={shellMat} color={colors.wire} wireframe transparent opacity={light ? 0.45 : 0.28} />
       </mesh>
       <mesh rotation={[Math.PI / 2.3, 0, 0]}>
         <torusGeometry args={[2.05, 0.008, 6, 160]} />
         <meshBasicMaterial ref={ringMat} color={colors.wire} transparent opacity={0.5} />
       </mesh>
-      <DataStream count={lite ? 520 : 2600} colors={colors} light={light} lite={lite} />
+      <DataStream count={lite && !ORB_LOOP ? 520 : 2600} colors={colors} light={light} lite={lite} />
     </group>
   )
 }
@@ -258,30 +313,11 @@ function Blocks({ color, light, lite }) {
   )
 }
 
-/* Phones: tilting the device moves the camera, like looking around the sphere. Android sends orientation freely;
-   iOS needs a permission prompt, which we do not show, so there it simply stays still. */
-const tilt = { x: 0, y: 0, base: null }
-function useDeviceTilt(enabled) {
-  useEffect(() => {
-    if (!enabled || reduceMotion) return
-    const clamp = (v) => Math.max(-1, Math.min(1, v))
-    const onOrient = (e) => {
-      if (e.beta == null || e.gamma == null) return
-      if (tilt.base == null) tilt.base = e.beta
-      tilt.x = clamp(e.gamma / 25)
-      tilt.y = clamp((tilt.base - e.beta) / 25)
-    }
-    window.addEventListener('deviceorientation', onOrient)
-    return () => window.removeEventListener('deviceorientation', onOrient)
-  }, [enabled])
-}
-
-function Rig({ gyro }) {
-  useDeviceTilt(gyro)
+function Rig() {
   useFrame((state, delta) => {
     const cam = state.camera
-    cam.position.x = damp(cam.position.x, state.pointer.x * 0.5 + tilt.x * 0.9, 2, delta)
-    cam.position.y = damp(cam.position.y, state.pointer.y * 0.35 + tilt.y * 0.6, 2, delta)
+    cam.position.x = damp(cam.position.x, state.pointer.x * 0.5, 2, delta)
+    cam.position.y = damp(cam.position.y, state.pointer.y * 0.35, 2, delta)
     cam.lookAt(0, 0, 0)
   })
   return null
@@ -325,11 +361,26 @@ function FrameLimiter({ fps, active, kick }) {
   return null
 }
 
-// Phones/tablets reach this file only after the page has settled (they open on MobileOrb). They and low-core computers get the light scene.
+// Phones/tablets never reach this file (they get MobileOrb). Low-core computers get the light scene.
 // Decided once, so the canvas never resizes mid-scroll.
 const LITE =
   !ORB_SHOT &&
   (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860 || (navigator.hardwareConcurrency || 8) <= 4)
+
+/* Loop-render hook: window.__orbFrame(t) draws the frame t seconds into the loop. */
+function LoopDriver() {
+  const advance = useThree((s) => s.advance)
+  useEffect(() => {
+    window.__orbFrame = (t) =>
+      new Promise((res) => {
+        LOOP.t = t
+        advance(performance.now())
+        requestAnimationFrame(() => requestAnimationFrame(res))
+      })
+    window.__orbReady = true
+  }, [advance])
+  return null
+}
 
 /* Tells the page once real frames are on screen, so the phone picture can fade out under them. */
 function FirstFrame({ onReady }) {
@@ -339,8 +390,6 @@ function FirstFrame({ onReady }) {
   })
   return null
 }
-
-const COARSE = window.matchMedia('(pointer: coarse)').matches
 
 export default function Scene({ pastHero = false, onReady }) {
   const { theme, key: themeKey } = useTheme()
@@ -357,9 +406,9 @@ export default function Scene({ pastHero = false, onReady }) {
   return (
     <Canvas
       dpr={dpr}
-      frameloop={LITE ? 'demand' : 'always'}
+      frameloop={ORB_LOOP ? 'never' : LITE ? 'demand' : 'always'}
       camera={{ position: [0, 0, 7.5], fov: 45, near: 0.1, far: 50 }}
-      gl={{ antialias: !LITE, alpha: true, powerPreference: 'high-performance', stencil: false, depth: true }}
+      gl={{ antialias: !LITE, alpha: true, preserveDrawingBuffer: ORB_LOOP, powerPreference: 'high-performance', stencil: false, depth: true }}
       eventSource={document.getElementById('root')}
       eventPrefix="client"
     >
@@ -371,8 +420,9 @@ export default function Scene({ pastHero = false, onReady }) {
       {!LITE && !ORB_SHOT && (
         <Sparkles count={120} scale={[16, 10, 8]} size={light ? 2.4 : 2} speed={reduceMotion ? 0 : 0.25} color={colors.b} opacity={light ? 0.5 : 0.7} />
       )}
-      {!ORB_SHOT && <Rig gyro={COARSE} />}
+      {!ORB_SHOT && <Rig />}
       {!ORB_SHOT && <FirstFrame onReady={onReady} />}
+      {ORB_LOOP && <LoopDriver />}
     </Canvas>
   )
 }

@@ -2,13 +2,13 @@ import { lazy, startTransition, Suspense, useEffect, useState } from 'react'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import { ThemeProvider } from './lib/theme'
 import { initSmoothScroll } from './lib/scroll'
-import { DEPTH_CARDS, UPGRADE_TO_3D, USE_STATIC_ORB } from './lib/device'
+import { DEPTH_CARDS, USE_STATIC_ORB } from './lib/device'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
 import MobileOrb from './components/MobileOrb'
 import { About, Certifications, Contact, Experience, Projects, Skills } from './components/Sections'
 
-// Three.js lives in its own chunk, fetched only once the page is idle. Phones show a picture of the sphere until then.
+// Three.js lives in its own chunk, fetched by computers once the page is idle. Phones never request it (MobileOrb).
 const Scene = lazy(() => import('./components/Scene'))
 
 function hasWebGL() {
@@ -29,8 +29,6 @@ export default function App() {
   const [layerReady, setLayerReady] = useState(false)
   const [load3D, setLoad3D] = useState(false)
   const [live, setLive] = useState(false) // the live scene has drawn its first frame
-  const [orbGone, setOrbGone] = useState(false)
-  const [settled, setSettled] = useState(false) // page loaded and quiet: safe to boot WebGL on a phone
   const [pastHero, setPastHero] = useState(false)
   // Hero paints first; the rest of the page renders in an interruptible transition so the first frame is not blocked.
   const [sectionsReady, setSectionsReady] = useState(() => !!window.location.hash)
@@ -49,11 +47,6 @@ export default function App() {
       startTransition(() => setSectionsReady(true))
     })
     if (!USE_STATIC_ORB) whenIdle(() => hasWebGL() && setLoad3D(true))
-    else if (UPGRADE_TO_3D) {
-      const go = () => setTimeout(() => whenIdle(() => setSettled(true)), 900)
-      if (document.readyState === 'complete') go()
-      else window.addEventListener('load', go, { once: true })
-    }
     return () => cancelAnimationFrame(id)
   }, [])
 
@@ -76,23 +69,13 @@ export default function App() {
     return () => io.disconnect()
   }, [sectionsReady])
 
-  // Phones: boot the live scene only while the hero is on screen, so the one-off start-up cost never lands mid-scroll.
-  useEffect(() => {
-    if (settled && !pastHero && !load3D && hasWebGL()) setLoad3D(true)
-  }, [settled, pastHero, load3D])
-  useEffect(() => {
-    if (!live || !USE_STATIC_ORB) return
-    const id = setTimeout(() => setOrbGone(true), 1400) // after the crossfade the picture is dropped entirely
-    return () => clearTimeout(id)
-  }, [live])
-
   return (
     <ThemeProvider>
       <LazyMotion features={loadFeatures} strict>
       <MotionConfig reducedMotion="user">
         <div className="bg-layer" aria-hidden="true" />
         <div className={`canvas-layer ${layerReady ? 'ready' : ''} ${pastHero ? 'past-hero' : ''} ${live ? 'live' : ''}`} aria-hidden="true">
-          {USE_STATIC_ORB && !orbGone && <MobileOrb />}
+          {USE_STATIC_ORB && <MobileOrb paused={pastHero} />}
           {load3D && (
             <div className="scene-wrap">
               <Suspense fallback={null}>
