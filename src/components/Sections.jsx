@@ -27,7 +27,6 @@ function Burst() {
 export function Glance() {
   return (
     <section className="section glance" aria-labelledby="glance-h">
-      <Burst />
       <div className="rise">
       <h2 id="glance-h" className="small-head" data-reveal>At a glance</h2>
       <div className="grid-card stats" data-roll>
